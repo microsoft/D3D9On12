@@ -327,7 +327,11 @@ namespace D3D9on12
             srcSubresourceData.RowPitch = srcData.RowPitch;
             srcSubresourceData.SlicePitch = srcData.DepthPitch;
 
-            SIZE_T BytesPerRow = appDstData.RowPitch;
+            const D3D12_SUBRESOURCE_FOOTPRINT& srcFootprint = source.m_physicalLinearRepresentation.m_footprints[sourceSubresourceIndex].Footprint;
+            UINT srcRowBytes = 0;
+            CD3D11FormatHelper::CalculateMinimumRowMajorRowPitch(srcFootprint.Format, srcFootprint.Width, srcRowBytes);
+
+            SIZE_T BytesPerRow = srcRowBytes;
             UINT NumRows = source.m_physicalLinearRepresentation.m_numRows[sourceSubresourceIndex];
             if (!args.m_dimensionsCoverEntireResource)
             {

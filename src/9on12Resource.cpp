@@ -911,6 +911,7 @@ namespace D3D9on12
 
                 UINT minPitch = 0;
                 CD3D11FormatHelper::CalculateMinimumRowMajorRowPitch(footprint.Footprint.Format, footprint.Footprint.Width, minPitch);
+                minPitch = Align<UINT>(minPitch, sizeof(DWORD));
                 footprint.Footprint.RowPitch = minPitch;
                 m_physicalLinearRepresentation.m_rowPitces[subresourceIndex] = minPitch; // Even though we don't use the m_rowPitches field, keep it consistent with the newly computed RowPitch
                 footprint.Offset = m_totalSize;
