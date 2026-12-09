@@ -60,3 +60,9 @@ jobs:
     - name: Build
       # Build your program with the given configuration
       run: cmake --build ${{github.workspace}}/build --config ${{env.BUILD_TYPE}}
+
+    - name: Test
+      run: ${{github.workspace}}/build/tests/${{env.BUILD_TYPE}}/d3d9on12test.exe --warp
+
+    - name: Test with the D3D12 debug layer
+      run: ${{github.workspace}}/build/tests/${{env.BUILD_TYPE}}/d3d9on12test.exe --warp --debug-layer

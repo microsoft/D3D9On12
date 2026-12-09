@@ -20,10 +20,19 @@ Test options such as `--gtest_filter`:
 - `--d3d9on12=<path>`: test another d3d9on12.dll, for example to compare
   against a build without a fix.
 - `--debug-layer`: enable the D3D12 debug layer. Debug-layer errors fail the
-  test that caused them. Requires the Graphics Tools optional feature.
+  test that caused them.
+- `--warp`: load the WARP redistributable from the `WARP` folder next to the
+  tests. The default D3D9 adapter must be WARP (Microsoft Basic Render
+  Driver), as on the hosted runners; 9on12 always uses the D3D9 adapter.
 
 The tests run on the default D3D9 adapter. Tests that depend on a D3D12
 capability skip, with the reason, when the device doesn't support it.
+
+The test executable uses the D3D12 Agility SDK in the `D3D12` folder next to
+it, unless the system D3D12 runtime is newer. The Agility SDK and WARP
+versions are pinned in `packages.config`, and `nuget restore` on the
+generated solution fetches them. The PR build runs the tests on WARP, with
+and without the debug layer.
 
 ## Adding tests
 

@@ -5,7 +5,11 @@
 #include <cstdio>
 #include <string>
 
+extern "C" __declspec(dllexport) extern const UINT D3D12SDKVersion = D3D12_AGILITY_SDK_VERSION;
+extern "C" __declspec(dllexport) extern const char* D3D12SDKPath = ".\\D3D12\\";
+
 static std::wstring g_driverPath;
+static std::wstring g_warpPath;
 static bool g_debugLayer = false;
 
 static CComPtr<IDirect3D9> g_d3d9;
@@ -26,6 +30,14 @@ public:
         wchar_t loadedPath[MAX_PATH] = {};
         GetModuleFileNameW(driver, loadedPath, MAX_PATH);
         std::printf("d3d9on12.dll: %ls\n", loadedPath);
+
+        HMODULE warp = nullptr;
+        if (!g_warpPath.empty())
+        {
+            std::printf("d3d10warp.dll: %ls\n", g_warpPath.c_str());
+            warp = LoadLibraryExW(g_warpPath.c_str(), nullptr, LOAD_WITH_ALTERED_SEARCH_PATH);
+            ASSERT_NE(warp, nullptr) << "LoadLibraryExW failed with error " << GetLastError();
+        }
 
         if (g_debugLayer)
         {
@@ -50,6 +62,19 @@ public:
         ASSERT_HRESULT_SUCCEEDED(g_d3d9->CreateDevice(D3DADAPTER_DEFAULT, D3DDEVTYPE_HAL, present.hDeviceWindow,
             D3DCREATE_SOFTWARE_VERTEXPROCESSING, &present, &g_device));
         ASSERT_EQ(GetModuleHandleW(L"d3d9on12.dll"), driver) << "d3d9.dll loaded a different d3d9on12.dll";
+        if (warp)
+        {
+            ASSERT_TRUE(adapter.VendorId == 0x1414 && adapter.DeviceId == 0x8c) << "--warp needs WARP to be the default D3D9 adapter";
+            ASSERT_EQ(GetModuleHandleW(L"d3d10warp.dll"), warp) << "D3D12 loaded a different d3d10warp.dll";
+        }
+
+        HMODULE core = GetModuleHandleW(L"D3D12Core.dll");
+        wchar_t corePath[MAX_PATH] = {};
+        if (core)
+        {
+            GetModuleFileNameW(core, corePath, MAX_PATH);
+        }
+        std::printf("D3D12Core.dll: %ls\n", corePath);
 
         CComPtr<IDirect3DDevice9On12> interop;
         ASSERT_HRESULT_SUCCEEDED(g_device->QueryInterface(IID_PPV_ARGS(&interop)));
@@ -156,6 +181,12 @@ int wmain(int argc, wchar_t** argv)
         {
             g_debugLayer = true;
         }
+        else if (arg == L"--warp")
+        {
+            g_warpPath = exePath;
+            g_warpPath.resize(g_warpPath.find_last_of(L'\\') + 1);
+            g_warpPath += L"WARP\\d3d10warp.dll";
+        }
         else if (arg.compare(0, driverArg.size(), driverArg) == 0)
         {
             g_driverPath = arg.substr(driverArg.size());
@@ -163,7 +194,7 @@ int wmain(int argc, wchar_t** argv)
         else
         {
             std::printf("Unknown argument: %ls\n"
-                "Usage: d3d9on12test [gtest options] [--d3d9on12=<path to d3d9on12.dll>] [--debug-layer]\n", argv[i]);
+                "Usage: d3d9on12test [gtest options] [--d3d9on12=<path to d3d9on12.dll>] [--debug-layer] [--warp]\n", argv[i]);
             return 2;
         }
     }
